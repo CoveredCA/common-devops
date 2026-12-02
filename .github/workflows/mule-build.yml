@@ -108,7 +108,7 @@ jobs:
           mvn --batch-mode $skiptests package $configuration_test_properties \
           -Dmule.security.model=fips140-3 \
           -Dorg.bouncycastle.fips.approved_only=true \
-          -Dmule.keystore.type=BCFKS \
+          -Dmule.keystore.type=FIPS \
           -Dmunit.addFipsProviders=true \
           -Dmunit.addBootDependencies=/opt/lib
 
