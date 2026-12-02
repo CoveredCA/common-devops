@@ -74,14 +74,21 @@ jobs:
       - name: Download Bouncy Castle Jars
         run: |
           mkdir -p /opt/lib
-          curl -S https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/1.0.2.4/bc-fips-1.0.2.4.jar     > /opt/lib/bc-fips-1.0.2.4.jar
-          curl -S https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-fips/1.0.7/bcpkix-fips-1.0.7.jar > /opt/lib/bcpkix-fips-1.0.7.jar
-          curl -S https://repo1.maven.org/maven2/org/bouncycastle/bctls-fips/1.0.19/bctls-fips-1.0.19.jar > /opt/lib/bctls-fips-1.0.19.jar
+          # FIPS 140-2
+          # curl -S https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/1.0.2.4/bc-fips-1.0.2.4.jar     > /opt/lib/bc-fips-1.0.2.4.jar
+          # curl -S https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-fips/1.0.7/bcpkix-fips-1.0.7.jar > /opt/lib/bcpkix-fips-1.0.7.jar
+          # curl -S https://repo1.maven.org/maven2/org/bouncycastle/bctls-fips/1.0.19/bctls-fips-1.0.19.jar > /opt/lib/bctls-fips-1.0.19.jar
+          # FIPS 140-3
+          curl -S https://repo1.maven.org/maven2/org/bouncycastle/bc-fips/2.1.2/bc-fips-2.1.2.jar           > /opt/lib/bc-fips-2.1.2.jar
+          curl -S https://repo1.maven.org/maven2/org/bouncycastle/bcutil-fips/2.1.5/bcutil-fips-2.1.5.jar   > /opt/lib/bcutil-fips-2.1.5.jar
+          curl -S https://repo1.maven.org/maven2/org/bouncycastle/bctls-fips/2.1.22/bctls-fips-2.1.22.jar   > /opt/lib/bctls-fips-2.1.22.jar
+          curl -S https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-fips/2.1.10/bcpkix-fips-2.1.10.jar > /opt/lib/bcpkix-fips-2.1.10.jar
 
       - name: Run test cases and package
         id: run-test-cases
         shell: bash
         run: |
+          export MAVEN_OPTS="${MAVEN_OPTS:-} --add-opens=java.base/sun.security.provider=org.bouncycastle.fips.core"
           echo " "
           msg="Run test cases and package" && echo -e "***********************************************\n$msg\n***********************************************\n"
           skiptests=" "
@@ -89,9 +96,9 @@ jobs:
           [[ "${{ env.configuration_skiptests }}" != "true" ]] && echo -e "\tThe application will be tested"
           # These additional options for the maven command are needed for FIPS compliance see: https://github.com/CoveredCA/common-core/issues/51
           mvn --batch-mode $skiptests package $configuration_test_properties \
-          -Dmule.security.model=fips140-2 \
+          -Dmule.security.model=fips140-3 \
           -Dorg.bouncycastle.fips.approved_only=true \
-          -Dmule.keystore.type=FIPS \
+          -Dmule.keystore.type=BCFKS \
           -Dmunit.addFipsProviders=true \
           -Dmunit.addBootDependencies=/opt/lib
 
