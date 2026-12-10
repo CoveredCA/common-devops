@@ -26,6 +26,9 @@ outputs:
 runs:
   using: "composite"
   steps:
+    - name: Install Java environment for Mulesoft Applications
+      uses: CoveredCA/common-devops/packages/install-java@main
+
     - name: Execute Mulesoft BAT
       id: bat
       if: ${{ hashFiles('bat') != '' }}
