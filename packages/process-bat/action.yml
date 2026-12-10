@@ -36,6 +36,7 @@ runs:
         echo "Install Anypoint CLI"
         echo "***************************************"
         echo " "
+        java -version
         curl -o- 'https://s3.amazonaws.com/bat-wrapper/install.sh' | bash
         echo " "
         echo "bat -version: $(bat -version)"
