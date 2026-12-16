@@ -33,7 +33,7 @@ jobs:
           file: "$GLOBAL_CONFIGURATION"
 
       - name: Import variables from _global.yml
-        uses: zlatko-ms/envarfiles@main
+        uses: CoveredCA/common-devops/packages/load-env@main
         with:
           paths: ${{ env.GLOBAL_CONFIGURATION }}
       - name: Get the source code for build environment
