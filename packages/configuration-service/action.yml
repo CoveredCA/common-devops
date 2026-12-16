@@ -125,7 +125,7 @@ runs:
         file: "$service_name.yml"
 
     - name: Import variables from _global.yml
-      uses: zlatko-ms/envarfiles@v3
+      uses: zlatko-ms/envarfiles@main
       with:
         paths: ${{ env.GLOBAL_CONFIGURATION }}
 
