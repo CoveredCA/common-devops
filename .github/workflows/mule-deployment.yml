@@ -134,7 +134,7 @@ jobs:
           echo "  Deployment status -> steps.deployment-ch1.outputs.outcome=${{ steps.deployment-ch1.outputs.outcome }}"
           echo " "
 
-          if [[ ${{ steps.deployment-ch1.outputs.outcome }} != "success" ]]; then
+          if [[ "${{ steps.deployment-ch1.outputs.outcome }}" != "success" ]]; then
             echo "  There was a problem in the deployment, closing issue with internal error "
             gh issue comment ${{ github.event.issue.number }} -b "${{ env.MESSAGE_SERVICE_INTERNAL_ERROR }}"
             gh issue close ${{ github.event.issue.number }} -r "not planned"

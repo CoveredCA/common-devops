@@ -1,0 +1,90 @@
+name: Load environment variables
+description: Load variables from JSON, YAML, or plain text files without Docker
+
+inputs:
+  paths:
+    description: Space-separated list of configuration files
+    required: true
+  separator:
+    description: Separator used for nested YAML keys
+    required: false
+    default: "_"
+  override:
+    description: Override variables already present in the workflow environment
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Import environment variables
+      shell: bash
+      env:
+        LOAD_ENV_PATHS: ${{ inputs.paths }}
+        LOAD_ENV_SEPARATOR: ${{ inputs.separator }}
+        LOAD_ENV_OVERRIDE: ${{ inputs.override }}
+      run: |
+        ruby -ryaml -rjson <<'RUBY'
+        separator = ENV.fetch("LOAD_ENV_SEPARATOR", "_")
+        override = ENV.fetch("LOAD_ENV_OVERRIDE", "false").downcase == "true"
+        loaded = {}
+
+        flatten = lambda do |prefix, value, &block|
+          case value
+          when Hash
+            value.each do |key, child|
+              name = prefix.empty? ? key.to_s : "#{prefix}#{separator}#{key}"
+              flatten.call(name, child, &block)
+            end
+          when Array
+            value.each_with_index do |child, index|
+              name = prefix.empty? ? index.to_s : "#{prefix}#{separator}#{index}"
+              flatten.call(name, child, &block)
+            end
+          else
+            block.call(prefix, value)
+          end
+        end
+
+        ENV.fetch("LOAD_ENV_PATHS").split(/\s+/).reject(&:empty?).each do |path|
+          raise "Configuration file not found: #{path}" unless File.exist?(path)
+
+          data =
+            case File.extname(path).downcase
+            when ".json"
+              JSON.parse(File.read(path))
+            else
+              YAML.load_file(path, aliases: true)
+            end
+
+          next unless data.is_a?(Hash)
+
+          flatten.call("", data) do |name, value|
+            next if name.empty?
+            next if loaded.key?(name)
+            next if !override && ENV.key?(name)
+
+            loaded[name] = true
+            rendered =
+              case value
+              when nil then ""
+              when true then "true"
+              when false then "false"
+              else value.to_s
+              end
+
+            if rendered.include?("\n")
+              delimiter = "GITHUB_ENV_#{Process.pid}_#{loaded.length}"
+              File.open(ENV.fetch("GITHUB_ENV"), "a") do |file|
+                file.puts("#{name}<<#{delimiter}")
+                file.puts(rendered)
+                file.puts(delimiter)
+              end
+            else
+              File.open(ENV.fetch("GITHUB_ENV"), "a") do |file|
+                file.puts("#{name}=#{rendered}")
+              end
+            end
+          end
+        end
+        RUBY
